@@ -45,8 +45,11 @@ ORDER_WIDGET_KEYS = (
     "pizza_size",
     "pizza_choice",
     "pizza_crust",
+    "pizza_quantity",
     "drink",
+    "drink_quantity",
     "side",
+    "side_quantity",
     "fulfillment",
     "street_address",
     "city",
@@ -86,10 +89,22 @@ def dollars(cents):
 
 
 def order_lines(order):
+    pizza_quantity = order.get("pizza_quantity", 1)
+    drink_quantity = order.get("drink_quantity", 1)
+    side_quantity = order.get("side_quantity", 1)
+    pizza_label = f"{order['size']} {order['pizza']} pizza ({order['crust']})"
+    drink_label = order["drink"]
+    side_label = order["side"]
+    if pizza_quantity > 1:
+        pizza_label = f"{pizza_quantity} x {pizza_label}"
+    if drink_quantity > 1:
+        drink_label = f"{drink_quantity} x {drink_label}"
+    if side_quantity > 1:
+        side_label = f"{side_quantity} x {side_label}"
     lines = [
-        (f"{order['size']} {order['pizza']} pizza ({order['crust']})", order["pizza_price"]),
-        (order["drink"], order["drink_price"]),
-        (order["side"], order["side_price"]),
+        (pizza_label, order["pizza_price"] * pizza_quantity),
+        (drink_label, order["drink_price"] * drink_quantity),
+        (side_label, order["side_price"] * side_quantity),
     ]
     if order["fulfillment"] == "Delivery":
         lines.append(("Delivery fee", DELIVERY_FEE))
@@ -100,6 +115,34 @@ def order_total(order):
     return sum(price for _, price in order_lines(order))
 
 
+def is_valid_phone_number(phone_number):
+    allowed_characters = set("0123456789 +-.()")
+    digits = [character for character in phone_number if character.isdigit()]
+    return (
+        7 <= len(digits) <= 15
+        and all(character in allowed_characters for character in phone_number)
+    )
+
+
+def validate_order(order):
+    errors = []
+    if not order["customer_name"]:
+        errors.append("Enter your name.")
+    if not order["phone_number"]:
+        errors.append("Enter your phone number.")
+    elif not is_valid_phone_number(order["phone_number"]):
+        errors.append("Enter a phone number with 7 to 15 digits.")
+
+    if order["fulfillment"] == "Delivery":
+        if not order["street_address"]:
+            errors.append("Enter a street address for delivery.")
+        if not order["city"]:
+            errors.append("Enter a city for delivery.")
+        if not order["postal_code"]:
+            errors.append("Enter a postal code for delivery.")
+    return errors
+
+
 def save_order(order):
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     record = [
@@ -108,9 +151,12 @@ def save_order(order):
         f"Phone number: {order['phone_number']}",
         f"Size: {order['size']}",
         f"Pizza: {order['pizza']}",
+        f"Pizza quantity: {order.get('pizza_quantity', 1)}",
         f"Crust: {order['crust']}",
         f"Drink: {order['drink']}",
+        f"Drink quantity: {order.get('drink_quantity', 1)}",
         f"Side: {order['side']}",
+        f"Side quantity: {order.get('side_quantity', 1)}",
         f"Fulfillment: {order['fulfillment']}",
         f"Pizza price: {dollars(order['pizza_price'])}",
         f"Drink price: {dollars(order['drink_price'])}",
@@ -189,9 +235,14 @@ def make_order(menu):
     with name_col:
         customer_name = st.text_input("Name", key="customer_name")
     with phone_col:
-        phone_number = st.text_input("Phone number", key="phone_number")
+        phone_number = st.text_input(
+            "Phone number",
+            help="Use 7 to 15 digits. Spaces, +, hyphens, periods, and parentheses are okay.",
+            key="phone_number",
+        )
 
     st.subheader("2. Build your pizza")
+    st.caption("Choose one preset pizza style; custom toppings are not available yet.")
     first_col, second_col = st.columns(2)
     with first_col:
         size = st.selectbox("Pizza size", menu["sizes"], key="pizza_size")
@@ -200,6 +251,21 @@ def make_order(menu):
         crust = st.selectbox("Crust", menu["crusts"], key="pizza_crust")
         drink = st.selectbox("Drink", menu["drinks"], key="drink")
         side = st.selectbox("Side", menu["sides"], key="side")
+
+    st.caption("Choose quantities for your selected pizza, drink, and side (up to 20 each).")
+    quantity_cols = st.columns(3)
+    with quantity_cols[0]:
+        pizza_quantity = st.number_input(
+            "Pizzas", min_value=1, max_value=20, value=1, step=1, key="pizza_quantity"
+        )
+    with quantity_cols[1]:
+        drink_quantity = st.number_input(
+            "Drinks", min_value=1, max_value=20, value=1, step=1, key="drink_quantity"
+        )
+    with quantity_cols[2]:
+        side_quantity = st.number_input(
+            "Sides", min_value=1, max_value=20, value=1, step=1, key="side_quantity"
+        )
 
     st.subheader("3. Pickup or delivery")
     fulfillment = st.radio(
@@ -231,8 +297,11 @@ def make_order(menu):
         "size": size,
         "pizza": pizza,
         "crust": crust,
+        "pizza_quantity": pizza_quantity,
         "drink": drink,
+        "drink_quantity": drink_quantity,
         "side": side,
+        "side_quantity": side_quantity,
         "fulfillment": fulfillment,
         "delivery_address": delivery_address,
         "delivery_notes": delivery_notes,
@@ -566,21 +635,11 @@ else:
                 render_order_summary(order)
 
         if st.button("Review order", type="primary", use_container_width=True):
-            missing = []
-            if not order["customer_name"]:
-                missing.append("name")
-            if not order["phone_number"]:
-                missing.append("phone number")
-            if order["fulfillment"] == "Delivery":
-                delivery_values = (
-                    st.session_state.get("street_address", "").strip(),
-                    st.session_state.get("city", "").strip(),
-                    st.session_state.get("postal_code", "").strip(),
-                )
-                if not all(delivery_values):
-                    missing.append("street address, city, and postal code")
-            if missing:
-                st.error("Please provide your " + " and ".join(missing) + ".")
+            errors = validate_order(order)
+            if errors:
+                st.error("Please correct the following before reviewing:")
+                for error in errors:
+                    st.write(f"- {error}")
             else:
                 st.session_state["order_to_review"] = order
                 st.rerun()
