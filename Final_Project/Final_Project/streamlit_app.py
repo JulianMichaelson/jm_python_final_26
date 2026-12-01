@@ -376,8 +376,108 @@ st.markdown(
     .stApp { background: #fffaf2; color: #292621; }
     [data-testid="stHeader"] { background: rgba(255, 250, 242, 0.9); }
     [data-testid="stSidebar"] { background: #f3eadc; }
+    .block-container { max-width: 1240px; padding-top: 1.8rem; }
     h1, h2, h3 { color: #30241f; }
-    [data-testid="stRadio"] label { color: #30241f; }
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stTextInput"] label,
+    [data-testid="stTextInput"] label p,
+    [data-testid="stSelectbox"] label,
+    [data-testid="stSelectbox"] label p,
+    [data-testid="stRadio"] p,
+    [data-testid="stCheckbox"] p {
+        color: #50483e !important;
+        opacity: 1 !important;
+        font-weight: 600;
+    }
+    [data-testid="stTextInput"] input,
+    [data-testid="stTextArea"] textarea {
+        background: #fffdf8 !important;
+        border: 1px solid #d8cbb8 !important;
+        border-radius: 10px !important;
+        color: #292621 !important;
+    }
+    [data-testid="stTextInput"] input::placeholder,
+    [data-testid="stTextArea"] textarea::placeholder {
+        color: #82786b !important;
+        opacity: 1;
+    }
+    [data-baseweb="select"] > div {
+        background: #fffdf8 !important;
+        border-color: #d8cbb8 !important;
+        color: #292621 !important;
+    }
+    [data-baseweb="select"] input,
+    [data-baseweb="select"] span { color: #292621 !important; }
+    [data-testid="stSelectbox"] [role="combobox"] {
+        background: #fffdf8 !important;
+        border: 0 !important;
+        color: #292621 !important;
+    }
+    [data-testid="stSelectbox"] [role="group"] {
+        background: #fffdf8 !important;
+        border: 1px solid #d8cbb8 !important;
+        border-radius: 10px !important;
+    }
+    [role="listbox"] { background: #fffdf8 !important; }
+    [role="option"] { color: #292621 !important; }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: #e8ddce !important;
+        border-radius: 18px !important;
+        background: rgba(255, 255, 255, 0.62);
+        box-shadow: 0 8px 26px rgba(68, 43, 26, 0.045);
+    }
+    .pizza-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin: 0 0 1.5rem;
+        padding: 2rem 2.25rem;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 24px;
+        background:
+            radial-gradient(circle at 85% 48%, rgba(255, 233, 190, 0.2), transparent 25%),
+            linear-gradient(120deg, #84271f 0%, #b93428 58%, #cf6340 100%);
+        color: #fffaf2;
+    }
+    .pizza-hero-copy { max-width: 720px; }
+    .pizza-eyebrow {
+        margin: 0 0 0.65rem;
+        color: #f1d9a8;
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.13em;
+    }
+    .pizza-hero h1 {
+        margin: 0;
+        color: #fffaf2;
+        font-family: Georgia, serif;
+        font-size: clamp(2.3rem, 5vw, 3.8rem);
+        line-height: 1.04;
+    }
+    .pizza-hero h1 span { color: #dce8c8; }
+    .pizza-hero-copy > p:not(.pizza-eyebrow) {
+        margin: 0.8rem 0 1rem;
+        color: #fff3e4;
+        font-size: 1.05rem;
+    }
+    .pizza-hero-tags { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+    .pizza-hero-tags span {
+        padding: 0.34rem 0.72rem;
+        border: 1px solid rgba(255, 250, 242, 0.34);
+        border-radius: 999px;
+        background: rgba(255, 250, 242, 0.1);
+        color: #fffaf2;
+        font-size: 0.82rem;
+    }
+    .pizza-hero-art {
+        flex: 0 0 auto;
+        padding-right: 1rem;
+        font-size: clamp(3.8rem, 9vw, 6.5rem);
+        filter: drop-shadow(0 12px 12px rgba(54, 25, 16, 0.22));
+        transform: rotate(-10deg);
+    }
     .stButton > button {
         border-radius: 10px;
         border: 1px solid #a92d22;
@@ -393,13 +493,32 @@ st.markdown(
         border-radius: 12px;
         padding: 1rem;
     }
+    @media (max-width: 640px) {
+        .pizza-hero { padding: 1.5rem; border-radius: 18px; }
+        .pizza-hero-art { display: none; }
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-st.title("Julian's Pizza!")
-st.caption("Your neighborhood pizza stop. Pick your favorites, then review before confirming.")
+st.markdown(
+    """
+    <section class="pizza-hero">
+      <div class="pizza-hero-copy">
+        <p class="pizza-eyebrow">JULIAN'S PIZZA · MADE YOUR WAY</p>
+        <h1>Good pizza.<br><span>Great company.</span></h1>
+        <p>Pick a classic, choose your crust, and get dinner started.</p>
+        <div class="pizza-hero-tags">
+          <span>Pickup or delivery</span>
+          <span>Made to order</span>
+        </div>
+      </div>
+      <div class="pizza-hero-art" aria-hidden="true">🍕</div>
+    </section>
+    """,
+    unsafe_allow_html=True,
+)
 
 try:
     menu = load_menu()
@@ -432,15 +551,19 @@ else:
     order_to_review = st.session_state.get("order_to_review")
 
     if confirmed_order:
-        render_receipt(confirmed_order)
+        with st.container(border=True):
+            render_receipt(confirmed_order)
     elif order_to_review:
-        render_review(order_to_review)
+        with st.container(border=True):
+            render_review(order_to_review)
     else:
         order_col, summary_col = st.columns([3, 2], gap="large")
         with order_col:
-            order = make_order(menu)
+            with st.container(border=True):
+                order = make_order(menu)
         with summary_col:
-            render_order_summary(order)
+            with st.container(border=True):
+                render_order_summary(order)
 
         if st.button("Review order", type="primary", use_container_width=True):
             missing = []
