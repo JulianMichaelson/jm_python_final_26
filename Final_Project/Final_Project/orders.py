@@ -6,7 +6,7 @@ PIZZA_SIZES = ("Small", "Medium", "Large", "Extra Large")
 PIZZA_CHOICES = ("Pepperoni", "Cheese", "Sausage", "Meat Lovers", "Veggie")
 PIZZA_TYPE = ("Thin Crust", "Thick Crust", "Chicago Style", "New York Style", "Detroit Style", "Stuffed Crust")
 DRINKS = ("Water", "Coke", "Dr. Pepper", "Lemonade", "Sweet Tea", "Beer")
-SIDES = ("5 Count Hot Wings", "Jalapeno Chips", "Mozzarella Sticks")
+SIDES = ("5 Count Hot Wings", "Jalapeno Chips", "Mozzarella Sticks with Marinara")
 
 def past_orders(customer):
     try:
